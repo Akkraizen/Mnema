@@ -1,0 +1,6 @@
+node_modules/
+dist/
+dist-test/
+web-ext-artifacts/
+dist-chromium/
+.dev-profile/
