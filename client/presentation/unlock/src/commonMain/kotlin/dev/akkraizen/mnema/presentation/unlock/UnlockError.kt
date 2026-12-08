@@ -1,0 +1,13 @@
+package dev.akkraizen.mnema.presentation.unlock
+
+enum class UnlockError {
+    WRONG_PASSWORD,
+    WRONG_RECOVERY_KEY,
+    MALFORMED_RECOVERY_KEY,
+    PASSWORDS_DIFFER,
+    PASSWORD_TOO_SHORT,
+    DEVICE_UNLOCK_FAILED,
+    DEVICE_UNLOCK_INVALIDATED,
+    CORRUPTED,
+    UNEXPECTED,
+}

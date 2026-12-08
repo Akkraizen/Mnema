@@ -1,0 +1,16 @@
+package dev.akkraizen.mnema.presentation.editor
+
+enum class EditorError {
+    TITLE_REQUIRED,
+    VALUE_REQUIRED,
+    INVALID_EXPIRY,
+    INVALID_DATE,
+    EXPIRES_BEFORE_ISSUE,
+    INVALID_PORT,
+    INVALID_RENEWAL,
+    INVALID_ROTATION,
+    INVALID_PRICE,
+    INVALID_CURRENCY,
+    INVALID_TOTP_SECRET,
+    SAVE_FAILED,
+}

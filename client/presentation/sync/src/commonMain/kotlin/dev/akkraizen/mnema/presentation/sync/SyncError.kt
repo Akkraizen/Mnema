@@ -1,0 +1,17 @@
+package dev.akkraizen.mnema.presentation.sync
+
+enum class SyncError {
+    INVALID_ADDRESS,
+    NAME_REQUIRED,
+    UNREACHABLE,
+    UNAUTHORIZED,
+    FORBIDDEN,
+    ALREADY_SET_UP,
+    NOT_SET_UP,
+    PASSWORD_REQUIRED,
+    WRONG_PASSWORD,
+    VAULT_EXISTS,
+    REJECTED,
+    SECOND_FACTOR_REQUIRED,
+    SECOND_FACTOR_INVALID,
+}
