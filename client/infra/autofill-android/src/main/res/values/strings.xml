@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autofill_locked_title">Mnema заблокирован</string>
+    <string name="autofill_locked_subtitle">Нажмите, чтобы разблокировать</string>
+</resources>
