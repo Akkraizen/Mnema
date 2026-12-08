@@ -1,0 +1,351 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - v*
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      value: ${{ steps.version.outputs.value }}
+      source-date-epoch: ${{ steps.version.outputs.source-date-epoch }}
+      extension-signed: ${{ steps.version.outputs.extension-signed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Read the app version
+        id: version
+        run: |
+          version=$(sed -n 's/^[[:space:]]*version = "\([^"-]*\).*"/\1/p' build.gradle.kts | head -n 1)
+          if [ -z "$version" ]; then
+            echo "::error::No version found in build.gradle.kts."
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the app version $version."
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+          echo "source-date-epoch=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
+          if [ -f "client/browser-extension/signed/mnema-$version.xpi" ]; then
+            echo "extension-signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "extension-signed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check the update configuration
+        run: |
+          if ! grep -qs 'ssh-ed25519 ' release/allowed_signers; then
+            echo "::warning::release/allowed_signers has no Ed25519 key: the desktop app of this release never checks for updates."
+          fi
+          if ! grep -qs '^mnema\.updateRepository=.' gradle.properties; then
+            echo "::warning::mnema.updateRepository is not set in gradle.properties: the desktop app of this release never checks for updates."
+          fi
+
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v5
+      - run: chmod +x gradlew
+      - run: sh scripts/check.sh --no-daemon --console=plain
+
+  extension:
+    needs: version
+    if: needs.version.outputs.extension-signed != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: addons-mozilla-org
+    defaults:
+      run:
+        working-directory: client/browser-extension
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/browser-extension/package-lock.json
+      - run: npm ci
+      - name: Sign on addons.mozilla.org
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: npm run sign
+      - uses: actions/upload-artifact@v5
+        with:
+          name: signed-extension
+          path: client/browser-extension/signed/mnema-${{ needs.version.outputs.value }}.xpi
+          if-no-files-found: error
+          retention-days: 90
+
+  release-linux:
+    needs: [version, check, extension]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+      - name: Use the extension signed in this run
+        if: needs.version.outputs.extension-signed != 'true'
+        uses: actions/download-artifact@v5
+        with:
+          name: signed-extension
+          path: client/browser-extension/signed
+      - run: chmod +x gradlew
+      - name: Build the release artifacts
+        env:
+          SOURCE_DATE_EPOCH: ${{ needs.version.outputs.source-date-epoch }}
+        run: sh scripts/release.sh
+      - name: Check that every artifact was built
+        env:
+          VERSION: ${{ needs.version.outputs.value }}
+        run: |
+          cd build/release
+          for pattern in "mnema-vault-*.tar" "Mnema-linux-*.jar" "android-release-unsigned.apk" "mnema-sbom.json" "mnema-browser-extension-$VERSION.xpi"; do
+            if ! ls $pattern >/dev/null 2>&1; then
+              echo "::error::The release has no $pattern."
+              exit 1
+            fi
+          done
+          rm SHA256SUMS
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-linux
+          path: build/release
+          if-no-files-found: error
+          retention-days: 7
+
+  release-windows:
+    needs: [version, check, extension]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+      - name: Use the extension signed in this run
+        if: needs.version.outputs.extension-signed != 'true'
+        uses: actions/download-artifact@v5
+        with:
+          name: signed-extension
+          path: client/browser-extension/signed
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $compilers = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
+          if (-not ($compilers | Where-Object { Test-Path $_ })) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not be installed.' }
+          }
+      - name: Build the installer and the desktop JAR
+        shell: pwsh
+        run: |
+          ./gradlew.bat --no-daemon --no-build-cache --console=plain :client:app:desktop:packageWindowsInstaller :client:app:desktop:packageUberJarForCurrentOS
+          if ($LASTEXITCODE -ne 0) { throw 'The Windows build failed.' }
+      - name: Collect the Windows artifacts
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.value }}
+        run: |
+          $output = New-Item -ItemType Directory -Force build/release-windows
+          $installer = "client/app/desktop/build/compose/binaries/main/installer/Mnema-Setup-$env:VERSION.exe"
+          if (-not (Test-Path $installer)) { throw "No installer at $installer." }
+          Copy-Item $installer $output
+          Copy-Item client/app/desktop/build/compose/jars/*.jar $output
+      - uses: actions/upload-artifact@v5
+        with:
+          name: release-windows
+          path: build/release-windows
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    needs: [version, release-linux, release-windows]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release-signing
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - name: Sign the APK
+        env:
+          VERSION: ${{ needs.version.outputs.value }}
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE" ]; then
+            echo "::warning::The release-signing environment has no ANDROID_KEYSTORE: the release has only the unsigned APK."
+            exit 0
+          fi
+          if [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            ANDROID_KEY_PASSWORD=$ANDROID_KEYSTORE_PASSWORD
+            export ANDROID_KEY_PASSWORD
+          fi
+          build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          umask 077
+          keystore="$RUNNER_TEMP/android-release.keystore"
+          aligned="$RUNNER_TEMP/android-release-aligned.apk"
+          trap 'rm -f "$keystore" "$aligned"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE" | base64 -d > "$keystore"
+          "$build_tools/zipalign" -f -p 4 release/android-release-unsigned.apk "$aligned"
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD \
+            --v4-signing-enabled false --out "release/mnema-android-$VERSION.apk" "$aligned"
+          "$build_tools/apksigner" verify --print-certs "release/mnema-android-$VERSION.apk"
+      - name: Write SHA256SUMS
+        working-directory: release
+        run: |
+          LC_ALL=C sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Sign SHA256SUMS
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          RELEASE_SIGNING_KEY_PASSPHRASE: ${{ secrets.RELEASE_SIGNING_KEY_PASSPHRASE }}
+        run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::warning::The release-signing environment has no RELEASE_SIGNING_KEY: the draft is left unsigned."
+            exit 0
+          fi
+          umask 077
+          key="$RUNNER_TEMP/release-signing-key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$RELEASE_SIGNING_KEY" | tr -d '\r' > "$key"
+          if [ -n "$RELEASE_SIGNING_KEY_PASSPHRASE" ]; then
+            ssh-keygen -p -q -f "$key" -P "$RELEASE_SIGNING_KEY_PASSPHRASE" -N ""
+          fi
+          if ! ssh-keygen -y -f "$key" | grep -q '^ssh-ed25519 '; then
+            echo "::error::RELEASE_SIGNING_KEY is not an Ed25519 key, which the desktop app requires."
+            exit 1
+          fi
+          ssh-keygen -Y sign -q -f "$key" -n mnema-release release/SHA256SUMS
+      - name: Verify the signature against release/allowed_signers
+        if: hashFiles('release/SHA256SUMS.sig') != ''
+        run: sh scripts/verify-release.sh release
+      - uses: actions/upload-artifact@v5
+        with:
+          name: signed
+          path: |
+            release/SHA256SUMS
+            release/SHA256SUMS.sig
+            release/mnema-android-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: [version, sign]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - uses: actions/download-artifact@v5
+        with:
+          name: signed
+          path: release
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.value }}
+          VERSION: ${{ needs.version.outputs.value }}
+          TARGET: ${{ github.sha }}
+        run: |
+          if [ ! -f release/SHA256SUMS ]; then
+            echo "::error::The sign job produced no SHA256SUMS."
+            exit 1
+          fi
+          if [ -f release/SHA256SUMS.sig ]; then
+            cat > notes.md <<EOF
+          Mnema $VERSION, built from $TARGET.
+
+          \`SHA256SUMS\` is signed with the release key in \`SHA256SUMS.sig\`. Check the files with \`scripts/verify-release.sh\` or \`scripts/verify-release.ps1\` and publish the release. Installed apps see it only once it is published.
+          EOF
+            signed=signed
+          else
+            cat > notes.md <<EOF
+          Mnema $VERSION, built from $TARGET.
+
+          Before publishing:
+
+          1. Download \`SHA256SUMS\` from this draft.
+          2. Sign it: \`scripts/sign-release.ps1 -Key <path to the private key> -Release <folder with SHA256SUMS>\`.
+          3. Upload \`SHA256SUMS.sig\` to this draft and publish it.
+
+          Installed apps see the release only once it is published and carries \`SHA256SUMS.sig\`.
+          EOF
+            signed=unsigned
+          fi
+          if state=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$state" != "true" ]; then
+              echo "::error::The release $TAG is already published. Raise the version in build.gradle.kts."
+              exit 1
+            fi
+            gh release delete-asset "$TAG" SHA256SUMS.sig --yes 2>/dev/null || true
+            gh release upload "$TAG" release/* --clobber
+            gh release edit "$TAG" --target "$TARGET" --notes-file notes.md
+          else
+            gh release create "$TAG" release/* --draft --target "$TARGET" --title "Mnema $VERSION" --notes-file notes.md
+          fi
+          echo "The $signed draft release $TAG is ready: https://github.com/$GH_REPO/releases" >> "$GITHUB_STEP_SUMMARY"

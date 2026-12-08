@@ -1,0 +1,95 @@
+name: Browser extension
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - client/browser-extension/**
+      - docs/EXTENSION-SOURCE.md
+      - .github/workflows/browser-extension.yml
+  pull_request:
+    paths:
+      - client/browser-extension/**
+      - docs/EXTENSION-SOURCE.md
+      - .github/workflows/browser-extension.yml
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Sign the app version on addons.mozilla.org as an unlisted add-on
+        type: boolean
+        default: false
+      commit:
+        description: Commit the signed package to the branch the workflow runs on
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: client/browser-extension
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/browser-extension/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - uses: actions/upload-artifact@v5
+        with:
+          name: mnema-browser-extension-unsigned
+          path: client/browser-extension/dist
+          retention-days: 14
+
+  sign:
+    if: github.event_name == 'workflow_dispatch' && inputs.sign
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: addons-mozilla-org
+    concurrency:
+      group: browser-extension-sign
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/browser-extension/package-lock.json
+      - run: npm ci
+      - name: Read the app version
+        id: version
+        run: echo "value=$(sed -n 's/^[[:space:]]*version = "\([^"-]*\).*"/\1/p' ../../build.gradle.kts | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Sign on addons.mozilla.org
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: npm run sign
+      - uses: actions/upload-artifact@v5
+        with:
+          name: mnema-browser-extension-${{ steps.version.outputs.value }}
+          path: client/browser-extension/signed/mnema-${{ steps.version.outputs.value }}.xpi
+          if-no-files-found: error
+      - name: Commit the signed package
+        if: inputs.commit
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "signed/mnema-$VERSION.xpi"
+          git commit -m "Add the signed browser extension $VERSION"
+          git push

@@ -1,0 +1,54 @@
+name: mnema
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mnema
+      POSTGRES_USER: mnema
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mnema -d mnema"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  vault:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MNEMA_DATABASE_URL: jdbc:postgresql://db:5432/mnema
+      MNEMA_DATABASE_USER: mnema
+      MNEMA_DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      MNEMA_SETUP_TOKEN: ${MNEMA_SETUP_TOKEN:-}
+      MNEMA_BEHIND_PROXY: "true"
+      MNEMA_NTFY_URL: ${MNEMA_NTFY_URL:-}
+      MNEMA_NTFY_TOKEN: ${MNEMA_NTFY_TOKEN:-}
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - vault
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MNEMA_DOMAIN: ${MNEMA_DOMAIN:?set MNEMA_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
