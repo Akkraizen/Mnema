@@ -158,15 +158,16 @@ tasks.register<Exec>("packageWindowsInstaller") {
     val script = layout.projectDirectory.file("installer/mnema.iss")
     val icon = layout.projectDirectory.file("icons/mnema.ico")
     val candidates = innoSetupCompilerCandidates
+    val version = installerVersion
     inputs.dir(image)
     inputs.files(script, icon)
-    inputs.property("version", installerVersion)
+    inputs.property("version", version)
     outputs.dir(output)
     argumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
                 "/Q",
-                "/DAppVersion=$installerVersion",
+                "/DAppVersion=$version",
                 "/DSourceDir=${image.get().asFile.absolutePath}",
                 "/DOutputDir=${output.get().asFile.absolutePath}",
                 "/DIconFile=${icon.asFile.absolutePath}",
