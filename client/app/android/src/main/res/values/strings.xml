@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mnema</string>
+    <string name="biometric_title">Вход в Mnema</string>
+    <string name="biometric_subtitle">Подтвердите, что это вы</string>
+    <string name="biometric_cancel">Отмена</string>
+</resources>
