@@ -1,0 +1,27 @@
+internal val LAYER_RULES = listOf(
+    LayerRule(":shared:.*", allowed = listOf(":shared:.*")),
+    LayerRule(":client:core:common", allowed = emptyList()),
+    LayerRule(":client:core:model", allowed = listOf(":client:core:common")),
+    LayerRule(":client:core:crypto", allowed = listOf(":client:core:(common|model)")),
+    LayerRule(":client:core:graph", allowed = listOf(":client:core:(common|model|crypto)")),
+    LayerRule(":client:core:generator", allowed = listOf(":client:core:(common|model|crypto)")),
+    LayerRule(":client:core:vault", allowed = listOf(":client:core:(common|model|crypto)")),
+    LayerRule(":client:core:browser", allowed = listOf(":client:core:(common|model|crypto|vault|generator)")),
+    LayerRule(":client:core:update", allowed = listOf(":client:core:(common|model|crypto)")),
+    LayerRule(":client:core:ssh", allowed = listOf(":client:core:(common|model|crypto|vault)")),
+    LayerRule(":client:core:sync", allowed = listOf(":client:core:(common|model|crypto|vault|graph)")),
+    LayerRule(":client:core:rotation", allowed = listOf(":client:core:(common|model|crypto|vault|graph)")),
+    LayerRule(":client:core:testing", allowed = listOf(":client:core:.*")),
+    LayerRule(":client:infra:.*", allowed = listOf(":client:core:.*", ":shared:.*")),
+    LayerRule(":client:presentation:.*", allowed = listOf(":client:core:.*")),
+    LayerRule(":client:ui", allowed = listOf(":client:core:(common|model)", ":client:presentation:.*")),
+    LayerRule(":client:app:shell", denied = listOf(":client:ui", ":client:app:.*", ":server:.*")),
+    LayerRule(":client:app:browser-host", allowed = emptyList()),
+    LayerRule(":client:app:(android|desktop)", denied = listOf(":server:.*")),
+    LayerRule(":server:vault:domain", allowed = emptyList()),
+    LayerRule(":server:vault:data", allowed = listOf(":server:vault:domain")),
+    LayerRule(":server:vault:api", allowed = listOf(":server:vault:domain", ":shared:protocol")),
+    LayerRule(":server:vault:app", allowed = listOf(":server:vault:.*", ":shared:.*")),
+)
+
+internal val TEST_ONLY_MODULES = setOf(":client:core:testing")
