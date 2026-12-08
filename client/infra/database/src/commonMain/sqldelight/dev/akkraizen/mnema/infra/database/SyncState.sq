@@ -1,0 +1,12 @@
+CREATE TABLE sync_state (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1),
+    revision INTEGER NOT NULL,
+    header_revision INTEGER NOT NULL,
+    header_dirty INTEGER NOT NULL
+);
+
+selectSyncState:
+SELECT revision, header_revision, header_dirty FROM sync_state WHERE slot = 1;
+
+replaceSyncState:
+INSERT OR REPLACE INTO sync_state (slot, revision, header_revision, header_dirty) VALUES (1, :revision, :header_revision, :header_dirty);

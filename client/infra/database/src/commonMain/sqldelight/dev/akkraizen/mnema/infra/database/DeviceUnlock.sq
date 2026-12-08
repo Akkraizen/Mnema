@@ -1,0 +1,13 @@
+CREATE TABLE device_unlock (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1),
+    sealed_vault_key BLOB NOT NULL
+);
+
+selectSealedVaultKey:
+SELECT sealed_vault_key FROM device_unlock WHERE slot = 1;
+
+replaceSealedVaultKey:
+INSERT OR REPLACE INTO device_unlock (slot, sealed_vault_key) VALUES (1, :sealed_vault_key);
+
+deleteSealedVaultKey:
+DELETE FROM device_unlock WHERE slot = 1;

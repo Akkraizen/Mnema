@@ -1,0 +1,10 @@
+CREATE TABLE vault_header (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1),
+    content BLOB NOT NULL
+);
+
+selectHeader:
+SELECT content FROM vault_header WHERE slot = 1;
+
+replaceHeader:
+INSERT OR REPLACE INTO vault_header (slot, content) VALUES (1, :content);

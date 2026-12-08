@@ -1,0 +1,25 @@
+CREATE TABLE sync_record (
+    id BLOB NOT NULL PRIMARY KEY,
+    kind INTEGER NOT NULL,
+    server_revision INTEGER NOT NULL,
+    dirty INTEGER NOT NULL,
+    deleted INTEGER NOT NULL
+);
+
+selectSyncRecord:
+SELECT id, kind, server_revision, dirty, deleted FROM sync_record WHERE id = :id;
+
+selectDirty:
+SELECT id, kind, server_revision, dirty, deleted FROM sync_record WHERE dirty = 1;
+
+replaceSyncRecord:
+INSERT OR REPLACE INTO sync_record (id, kind, server_revision, dirty, deleted) VALUES (:id, :kind, :server_revision, :dirty, :deleted);
+
+deleteSyncRecord:
+DELETE FROM sync_record WHERE id = :id;
+
+deleteAllSyncRecords:
+DELETE FROM sync_record;
+
+markAllRecordsDirty:
+INSERT INTO sync_record (id, kind, server_revision, dirty, deleted) SELECT id, kind, 0, 1, 0 FROM encrypted_record;

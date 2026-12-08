@@ -1,0 +1,18 @@
+CREATE TABLE encrypted_record (
+    id BLOB NOT NULL PRIMARY KEY,
+    kind INTEGER NOT NULL,
+    version INTEGER NOT NULL,
+    payload BLOB NOT NULL
+);
+
+selectAll:
+SELECT id, kind, version, payload FROM encrypted_record;
+
+replaceRecord:
+INSERT OR REPLACE INTO encrypted_record (id, kind, version, payload) VALUES (:id, :kind, :version, :payload);
+
+deleteRecord:
+DELETE FROM encrypted_record WHERE id = :id;
+
+selectKind:
+SELECT kind FROM encrypted_record WHERE id = :id;

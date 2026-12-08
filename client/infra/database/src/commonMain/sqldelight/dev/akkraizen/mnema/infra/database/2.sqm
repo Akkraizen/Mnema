@@ -1,0 +1,22 @@
+CREATE TABLE sync_record (
+    id BLOB NOT NULL PRIMARY KEY,
+    kind INTEGER NOT NULL,
+    server_revision INTEGER NOT NULL,
+    dirty INTEGER NOT NULL,
+    deleted INTEGER NOT NULL
+);
+
+CREATE TABLE sync_state (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1),
+    revision INTEGER NOT NULL,
+    header_revision INTEGER NOT NULL,
+    header_dirty INTEGER NOT NULL
+);
+
+CREATE TABLE local_secret (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1),
+    id BLOB NOT NULL,
+    kind INTEGER NOT NULL,
+    version INTEGER NOT NULL,
+    payload BLOB NOT NULL
+);

@@ -1,0 +1,13 @@
+CREATE TABLE app_setting (
+    name TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+selectSetting:
+SELECT value FROM app_setting WHERE name = :name;
+
+replaceSetting:
+INSERT OR REPLACE INTO app_setting (name, value) VALUES (:name, :value);
+
+deleteSetting:
+DELETE FROM app_setting WHERE name = :name;

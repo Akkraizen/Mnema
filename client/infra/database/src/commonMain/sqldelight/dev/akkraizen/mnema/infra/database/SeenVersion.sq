@@ -1,0 +1,25 @@
+CREATE TABLE seen_record_version (
+    id BLOB NOT NULL PRIMARY KEY,
+    version INTEGER NOT NULL
+);
+
+CREATE TABLE seen_header_version (
+    slot INTEGER NOT NULL PRIMARY KEY CHECK (slot = 1),
+    password_version INTEGER NOT NULL,
+    recovery_version INTEGER NOT NULL
+);
+
+selectRecordVersions:
+SELECT id, version FROM seen_record_version;
+
+selectRecordVersion:
+SELECT version FROM seen_record_version WHERE id = :id;
+
+replaceRecordVersion:
+INSERT OR REPLACE INTO seen_record_version (id, version) VALUES (:id, :version);
+
+selectHeaderVersions:
+SELECT password_version, recovery_version FROM seen_header_version WHERE slot = 1;
+
+replaceHeaderVersions:
+INSERT OR REPLACE INTO seen_header_version (slot, password_version, recovery_version) VALUES (1, :password_version, :recovery_version);
