@@ -18,6 +18,7 @@ class UpdateServiceTest {
     private val installerName = "Mnema-Setup-0.2.0.exe"
     private val staging = InMemoryUpdateStaging()
     private val installer = RecordingInstaller()
+    private var trusted = true
     private val feed = FakeReleaseFeed(
         mapOf(
             UpdateService.CHECKSUMS to ReleaseFixtures.CHECKSUMS,
@@ -32,6 +33,7 @@ class UpdateServiceTest {
         feed,
         staging,
         installer,
+        InstallerTrust { trusted },
         crypto,
         SingleDispatcherProvider(StandardTestDispatcher(testScheduler)),
     )
@@ -99,6 +101,29 @@ class UpdateServiceTest {
         staging.files[installerName] = "swapped".encodeToByteArray()
         assertFalse(service.installNow())
         assertEquals(UpdateState.Failed(UpdateFailure.BAD_CHECKSUM), service.state.value)
+        assertTrue(installer.started.isEmpty())
+        assertEquals(0, installer.quit)
+    }
+
+    @Test
+    fun `an installer from another publisher is neither kept nor started`() = runTest {
+        trusted = false
+        val service = service("0.1.0")
+        service.check()
+        assertEquals(UpdateState.Failed(UpdateFailure.UNTRUSTED_PUBLISHER), service.state.value)
+        assertTrue(staging.files.isEmpty())
+        assertFalse(service.installOnExit())
+        assertTrue(installer.started.isEmpty())
+    }
+
+    @Test
+    fun `a staged installer whose publisher no longer matches is removed instead of started`() = runTest {
+        val service = service("0.1.0")
+        service.check()
+        trusted = false
+        assertFalse(service.installNow())
+        assertEquals(UpdateState.Failed(UpdateFailure.UNTRUSTED_PUBLISHER), service.state.value)
+        assertTrue(staging.files.isEmpty())
         assertTrue(installer.started.isEmpty())
         assertEquals(0, installer.quit)
     }

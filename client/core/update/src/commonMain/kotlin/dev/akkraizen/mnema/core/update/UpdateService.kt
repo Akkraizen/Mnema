@@ -16,6 +16,7 @@ class UpdateService(
     private val feed: ReleaseFeed,
     private val staging: UpdateStaging,
     private val installer: UpdateInstaller,
+    private val trust: InstallerTrust,
     private val crypto: Crypto,
     private val dispatchers: DispatcherProvider,
 ) : Updates {
@@ -49,13 +50,19 @@ class UpdateService(
     private suspend fun install(restartAfterwards: Boolean): Boolean = mutex.withLock {
         val release = ready ?: return@withLock false
         val file = withContext(dispatchers.storage) { staging.existing(release.fileName)?.takeIf { matches(it, release) } }
-        if (file == null) {
-            ready = null
-            mutableState.value = UpdateState.Failed(UpdateFailure.BAD_CHECKSUM)
-            return@withLock false
+            ?: return@withLock refuse(UpdateFailure.BAD_CHECKSUM)
+        if (!withContext(dispatchers.storage) { trust.accepts(file) }) {
+            file.delete()
+            return@withLock refuse(UpdateFailure.UNTRUSTED_PUBLISHER)
         }
         installer.start(file, restartAfterwards)
         true
+    }
+
+    private fun refuse(failure: UpdateFailure): Boolean {
+        ready = null
+        mutableState.value = UpdateState.Failed(failure)
+        return false
     }
 
     private suspend fun refresh(): UpdateState {
@@ -81,7 +88,7 @@ class UpdateService(
     private suspend fun stage(release: InstallerRelease): UpdateState {
         val version = release.version.toString()
         val existing = staging.existing(release.fileName)
-        if (existing != null && matches(existing, release)) return markReady(release)
+        if (existing != null && matches(existing, release)) return trusted(existing, release)
         staging.clear()
         val file = staging.create(release.fileName)
         mutableState.value = UpdateState.Downloading(version, 0, null)
@@ -94,6 +101,14 @@ class UpdateService(
         if (!matches(file, release)) {
             file.delete()
             throw Rejected(UpdateFailure.BAD_CHECKSUM)
+        }
+        return trusted(file, release)
+    }
+
+    private fun trusted(file: UpdateFile, release: InstallerRelease): UpdateState {
+        if (!trust.accepts(file)) {
+            file.delete()
+            throw Rejected(UpdateFailure.UNTRUSTED_PUBLISHER)
         }
         return markReady(release)
     }

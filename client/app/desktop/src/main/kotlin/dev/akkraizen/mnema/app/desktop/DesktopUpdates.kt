@@ -7,6 +7,7 @@ import dev.akkraizen.mnema.core.update.ReleaseSigner
 import dev.akkraizen.mnema.core.update.ReleaseVerifier
 import dev.akkraizen.mnema.core.update.UpdateService
 import dev.akkraizen.mnema.core.update.Updates
+import dev.akkraizen.mnema.infra.desktopupdate.AuthenticodeInstallerTrust
 import dev.akkraizen.mnema.infra.desktopupdate.FileUpdateStaging
 import dev.akkraizen.mnema.infra.desktopupdate.GitHubReleaseFeed
 import dev.akkraizen.mnema.infra.desktopupdate.InnoSetupUpdateInstaller
@@ -43,6 +44,7 @@ internal object DesktopUpdates {
             feed = GitHubReleaseFeed(client, repository),
             staging = FileUpdateStaging(LocalData.directory().resolve("updates")),
             installer = InnoSetupUpdateInstaller(onQuit),
+            trust = AuthenticodeInstallerTrust(executable),
             crypto = crypto,
             dispatchers = dispatchers,
         )

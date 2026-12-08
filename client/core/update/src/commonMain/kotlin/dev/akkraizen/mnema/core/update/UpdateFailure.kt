@@ -5,5 +5,6 @@ enum class UpdateFailure {
     BAD_SIGNATURE,
     NO_INSTALLER,
     BAD_CHECKSUM,
+    UNTRUSTED_PUBLISHER,
     STORAGE,
 }

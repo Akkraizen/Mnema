@@ -93,5 +93,6 @@ private fun failureText(failure: UpdateFailure): StringResource = when (failure)
     UpdateFailure.BAD_SIGNATURE -> Res.string.update_failed_signature
     UpdateFailure.NO_INSTALLER -> Res.string.update_failed_no_installer
     UpdateFailure.BAD_CHECKSUM -> Res.string.update_failed_checksum
+    UpdateFailure.UNTRUSTED_PUBLISHER -> Res.string.update_failed_publisher
     UpdateFailure.STORAGE -> Res.string.update_failed_storage
 }

@@ -863,6 +863,7 @@
     <string name="update_failed_signature">Подпись релиза не прошла проверку, обновление отклонено</string>
     <string name="update_failed_no_installer">В последнем релизе нет установщика для Windows</string>
     <string name="update_failed_checksum">Загруженный установщик не совпал с подписанной контрольной суммой и удалён</string>
+    <string name="update_failed_publisher">Установщик подписан не тем сертификатом, что Mnema, обновление отклонено</string>
     <string name="update_failed_storage">Не удалось сохранить обновление на диск</string>
     <string name="update_check">Проверить</string>
     <string name="update_install_now">Перезапустить и обновить</string>
