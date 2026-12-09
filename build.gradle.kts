@@ -19,7 +19,7 @@ plugins {
 allprojects {
     val parentGroup = parent?.path?.removePrefix(":")?.replace(':', '.')?.takeIf { it.isNotEmpty() }
     group = listOfNotNull("dev.akkraizen.mnema", parentGroup).joinToString(".")
-    version = "0.1.0"
+    version = "1.0.0"
 
     tasks.withType<AbstractArchiveTask>().configureEach {
         isPreserveFileTimestamps = false
