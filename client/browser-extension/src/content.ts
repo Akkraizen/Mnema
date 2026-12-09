@@ -15,7 +15,7 @@ const STYLE = `
   border: 0; border-radius: 24px; box-shadow: 0 12px 32px rgba(29, 22, 42, .22), 0 2px 6px rgba(0, 0, 0, .08);
   font: 14px/1.4 system-ui, "Segoe UI", sans-serif; display: flex; flex-direction: column; overflow: hidden; transform-origin: top left;
   animation: open .26s var(--ease) both; }
-.body { flex: 1 1 auto; min-height: 0; margin: 0 4px 12px 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+.body { flex: 1 1 auto; min-height: 0; margin: 0 6px 8px 0; padding-bottom: 6px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   scrollbar-width: thin; scrollbar-color: var(--outline) transparent; }
 .panel.above { transform-origin: bottom left; }
 .panel.corner { transform-origin: top right; animation-name: slide; }
@@ -28,7 +28,7 @@ const STYLE = `
 .head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--primary); font-weight: 600;
   letter-spacing: .3px; background: var(--bg); flex: none; }
 .head svg { flex: none; }
-button.entry { display: flex; align-items: center; gap: 12px; width: calc(100% - 8px); margin: 2px 2px 0 6px; border-radius: 16px; text-align: left; padding: 8px 10px; border: 0;
+button.entry { display: flex; align-items: center; gap: 12px; width: calc(100% - 6px); margin: 2px 0 0 6px; border-radius: 16px; text-align: left; padding: 8px 10px; border: 0;
   background: var(--segment); color: inherit; font: inherit; cursor: pointer; transition: background-color .12s ease, border-radius .2s var(--spring);
   animation: rise .3s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
 button.entry:hover, button.entry:focus-visible { background: var(--hover); outline: none; }
@@ -41,7 +41,7 @@ button.entry:active { background: var(--tonal); border-radius: 8px; }
 .sub { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .note { padding: 10px 12px; animation: rise .3s var(--ease) both; }
 .note.danger { color: var(--danger); font-weight: 500; }
-.actions { display: flex; gap: 8px; padding: 0 12px 6px; justify-content: flex-end; animation: rise .3s var(--ease) .05s both; }
+.actions { display: flex; gap: 8px; padding: 0 12px 4px; justify-content: flex-end; animation: rise .3s var(--ease) .05s both; }
 .actions button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
   background: var(--tonal); color: var(--on-tonal); transition: border-radius .2s var(--spring), filter .15s ease; }
 .actions button:hover { filter: brightness(1.06); }
