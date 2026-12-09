@@ -57,6 +57,7 @@ Milestones are done in order. Each one ends with green `./gradlew checkArchitect
 - [x] Device approval flow
 - [x] `core/sync` with conflicts, tombstones and rollback detection
 - [x] Deployment notes in `docs/DEPLOY.md`
+- [x] Automatic server deployment from `main`: image on GHCR, update over SSH (`.github/workflows/deploy-server.yml`, `deploy/update.sh`)
 - [x] Optional TOTP second factor for the server account
 
 ## M6. Expiry tracking and Telegram numbers
