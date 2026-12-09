@@ -12,10 +12,11 @@ const STYLE = `
   --tonal: #eadef8; --on-tonal: #1e182a; --hover: #f1e9f5; --segment: #fef7ff; --outline: #e8e0ec; --danger: #ba1a1a; --ease: cubic-bezier(.05, .7, .1, 1);
   --spring: cubic-bezier(.34, 1.56, .64, 1);
   position: fixed; z-index: 2147483647; min-width: 250px; max-width: 360px; background: var(--bg); color: var(--text);
-  border: 0; border-radius: 24px; padding-bottom: 6px; box-shadow: 0 12px 32px rgba(29, 22, 42, .22), 0 2px 6px rgba(0, 0, 0, .08);
-  font: 14px/1.4 system-ui, "Segoe UI", sans-serif; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-  scrollbar-width: thin; scrollbar-color: var(--outline) transparent; transform-origin: top left;
+  border: 0; border-radius: 24px; box-shadow: 0 12px 32px rgba(29, 22, 42, .22), 0 2px 6px rgba(0, 0, 0, .08);
+  font: 14px/1.4 system-ui, "Segoe UI", sans-serif; display: flex; flex-direction: column; overflow: hidden; transform-origin: top left;
   animation: open .26s var(--ease) both; }
+.body { flex: 1 1 auto; min-height: 0; margin: 0 4px 12px 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--outline) transparent; }
 .panel.above { transform-origin: bottom left; }
 .panel.corner { transform-origin: top right; animation-name: slide; }
 .panel.closing { animation: close .12s ease-in both; }
@@ -25,9 +26,9 @@ const STYLE = `
     --tonal: #4b4358; --on-tonal: #eadef8; --hover: #36333a; --segment: #1d1b21; --outline: #36333a; --danger: #ffb4ab; }
 }
 .head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--primary); font-weight: 600;
-  letter-spacing: .3px; background: var(--bg); position: sticky; top: 0; z-index: 1; }
+  letter-spacing: .3px; background: var(--bg); flex: none; }
 .head svg { flex: none; }
-button.entry { display: flex; align-items: center; gap: 12px; width: calc(100% - 12px); margin: 2px 6px 0; border-radius: 16px; text-align: left; padding: 8px 10px; border: 0;
+button.entry { display: flex; align-items: center; gap: 12px; width: calc(100% - 8px); margin: 2px 2px 0 6px; border-radius: 16px; text-align: left; padding: 8px 10px; border: 0;
   background: var(--segment); color: inherit; font: inherit; cursor: pointer; transition: background-color .12s ease, border-radius .2s var(--spring);
   animation: rise .3s var(--ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
 button.entry:hover, button.entry:focus-visible { background: var(--hover); outline: none; }
@@ -40,7 +41,7 @@ button.entry:active { background: var(--tonal); border-radius: 8px; }
 .sub { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .note { padding: 10px 12px; animation: rise .3s var(--ease) both; }
 .note.danger { color: var(--danger); font-weight: 500; }
-.actions { display: flex; gap: 8px; padding: 0 12px 12px; justify-content: flex-end; animation: rise .3s var(--ease) .05s both; }
+.actions { display: flex; gap: 8px; padding: 0 12px 6px; justify-content: flex-end; animation: rise .3s var(--ease) .05s both; }
 .actions button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
   background: var(--tonal); color: var(--on-tonal); transition: border-radius .2s var(--spring), filter .15s ease; }
 .actions button:hover { filter: brightness(1.06); }
@@ -179,7 +180,7 @@ class Panel {
       panel.classList.add("corner");
       panel.style.right = "16px";
     }
-    build(panel);
+    compose(panel, build);
     this.register(panel);
     const themed = document.createElement("style");
     themed.textContent = theme ? themeCss(theme, ".panel", PanelVariables) : "";
@@ -196,8 +197,7 @@ class Panel {
     const panel = this.root?.querySelector<HTMLElement>(".panel");
     if (!panel || panel.classList.contains("closing")) return false;
     panel.classList.add("settled");
-    panel.replaceChildren();
-    build(panel);
+    compose(panel, build);
     this.register(panel);
     return true;
   }
@@ -229,6 +229,13 @@ class Panel {
   contains(target: EventTarget | null): boolean {
     return target === this.host || (this.root !== null && target instanceof Node && this.root.contains(target));
   }
+}
+
+function compose(panel: HTMLElement, build: (panel: HTMLElement) => void): void {
+  const body = element("div", "body");
+  build(body);
+  const head = body.querySelector<HTMLElement>(":scope > .head");
+  panel.replaceChildren(...(head ? [head, body] : [body]));
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ""): HTMLElementTagNameMap[K] {
