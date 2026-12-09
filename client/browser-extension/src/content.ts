@@ -42,7 +42,7 @@ button.entry:active { background: var(--tonal); border-radius: 8px; }
 .note { padding: 10px 12px; animation: rise .3s var(--ease) both; }
 .note.danger { color: var(--danger); font-weight: 500; }
 .actions { display: flex; gap: 8px; padding: 0 12px 4px; justify-content: flex-end; animation: rise .3s var(--ease) .05s both; }
-.actions button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
+.actions button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 18px; padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
   background: var(--tonal); color: var(--on-tonal); transition: border-radius .2s var(--spring), filter .15s ease; }
 .actions button:hover { filter: brightness(1.06); }
 .actions button:active { border-radius: 10px; }
