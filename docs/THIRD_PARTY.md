@@ -9,7 +9,7 @@ Mnema is licensed under GPLv3. Libraries come in through Gradle and keep their o
 
 ## Inno Setup
 
-- Tool: Inno Setup 6 by Jordan Russell and Martijn Laan, <https://jrsoftware.org/isinfo.php>, used at build time to compile `client/app/desktop/installer/mnema.iss` into the Windows installer. Its setup and uninstaller stubs are part of `Mnema-Setup-<version>.exe` and run as separate programs; nothing from it is linked into Mnema.
+- Tool: Inno Setup 6 by Jordan Russell and Martijn Laan, <https://jrsoftware.org/isinfo.php>, used at build time to compile `client/app/desktop/installer/mnema.iss` into the Windows installer. Its setup and uninstaller stubs are part of `Mnema-windows-<version>.exe` and run as separate programs; nothing from it is linked into Mnema.
 - License: the Inno Setup License, a permissive license that allows distributing installers made with it, <https://jrsoftware.org/files/is/license.txt>.
 
 ## TDLight Java and TDLib

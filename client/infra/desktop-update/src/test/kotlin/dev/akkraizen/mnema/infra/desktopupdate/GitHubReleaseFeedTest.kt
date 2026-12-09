@@ -24,7 +24,7 @@ class GitHubReleaseFeedTest {
         requested += request.url.toString()
         when (request.url.encodedPath.substringAfterLast('/')) {
             "SHA256SUMS" -> respond("sums", HttpStatusCode.OK)
-            "Mnema-Setup-0.2.0.exe" -> respond(installer, HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, installer.size.toString()))
+            "Mnema-windows-0.2.0.exe" -> respond(installer, HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, installer.size.toString()))
             else -> respondError(HttpStatusCode.NotFound)
         }
     }
@@ -39,7 +39,7 @@ class GitHubReleaseFeedTest {
     @Test
     fun `the installer streams into the file and reports progress`() = runTest {
         val directory = createTempDirectory("mnema-feed")
-        val file = FileUpdateStaging(directory).create("Mnema-Setup-0.2.0.exe")
+        val file = FileUpdateStaging(directory).create("Mnema-windows-0.2.0.exe")
         val progress = mutableListOf<Pair<Long, Long?>>()
         feed.download(file.name, file) { received, total -> progress += received to total }
         assertContentEquals(installer, directory.resolve(file.name).readBytes())
@@ -51,7 +51,7 @@ class GitHubReleaseFeedTest {
         assertFailsWith<UpdateFeedException> { feed.fetch("SHA256SUMS.sig", 1024) }
         assertFailsWith<UpdateFeedException> { feed.fetch("SHA256SUMS", 2) }
         val small = GitHubReleaseFeed(HttpClient(engine), "owner/mnema", maxInstallerBytes = 1000)
-        val file = FileUpdateStaging(createTempDirectory("mnema-feed")).create("Mnema-Setup-0.2.0.exe")
+        val file = FileUpdateStaging(createTempDirectory("mnema-feed")).create("Mnema-windows-0.2.0.exe")
         assertFailsWith<UpdateFeedException> { small.download(file.name, file) { _, _ -> } }
         assertFailsWith<IllegalArgumentException> { feed.fetch("../secret", 10) }
         assertFailsWith<IllegalArgumentException> { GitHubReleaseFeed(HttpClient(engine), "https://evil.example/owner") }

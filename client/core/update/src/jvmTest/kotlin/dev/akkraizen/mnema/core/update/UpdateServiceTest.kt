@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 class UpdateServiceTest {
     private val crypto = runBlocking { SodiumCrypto.initialize() }
     private val verifier = ReleaseVerifier(crypto, assertNotNull(ReleaseSigner.parseAllowedSigners(ReleaseFixtures.ALLOWED_SIGNERS)))
-    private val installerName = "Mnema-Setup-0.2.0.exe"
+    private val installerName = "Mnema-windows-0.2.0.exe"
     private val staging = InMemoryUpdateStaging()
     private val installer = RecordingInstaller()
     private var trusted = true
@@ -63,7 +63,7 @@ class UpdateServiceTest {
 
     @Test
     fun `the current version is up to date and stale downloads are removed`() = runTest {
-        staging.files["Mnema-Setup-0.1.9.exe"] = byteArrayOf(1)
+        staging.files["Mnema-windows-0.1.9.exe"] = byteArrayOf(1)
         val service = service("0.2.0")
         service.check()
         assertEquals(UpdateState.UpToDate("0.2.0"), service.state.value)

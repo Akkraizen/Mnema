@@ -32,8 +32,9 @@ class ReleaseVerifierTest {
     @Test
     fun `malformed signatures are refused without throwing`() {
         val armored = ReleaseFixtures.SIGNATURE_SHA512
-        val flipped = armored.replace("AEOKuKItmJN7", "AEOKuKItmJN8")
-        val truncated = armored.lines().filterIndexed { index, _ -> index != 3 }.joinToString("\n")
+        val lines = armored.lines()
+        val flipped = lines.mapIndexed { index, line -> if (index == SIGNATURE_BYTES_LINE) flipLast(line) else line }.joinToString("\n")
+        val truncated = lines.filterIndexed { index, _ -> index != SIGNATURE_BYTES_LINE }.joinToString("\n")
         for (candidate in listOf("", "garbage", flipped, truncated, armored.replace("SSH SIGNATURE", "PGP SIGNATURE"), "-----BEGIN SSH SIGNATURE-----\n!!!\n-----END SSH SIGNATURE-----")) {
             assertFalse(verifier.verify(ReleaseFixtures.CHECKSUMS, candidate), candidate)
         }
@@ -46,5 +47,11 @@ class ReleaseVerifierTest {
         assertNull(ReleaseSigner.parseAllowedSigners("release@mnema ssh-rsa AAAAB3NzaC1yc2E=\n"))
         assertNull(ReleaseSigner.parseAllowedSigners("release@mnema ssh-ed25519 not-base64\n"))
         assertNull(ReleaseSigner.parseAllowedSigners(""))
+    }
+
+    private fun flipLast(line: String): String = line.dropLast(1) + if (line.last() == 'A') 'B' else 'A'
+
+    private companion object {
+        const val SIGNATURE_BYTES_LINE = 3
     }
 }

@@ -234,7 +234,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.value }}
         run: |
           $output = New-Item -ItemType Directory -Force build/release-windows
-          $installer = "client/app/desktop/build/compose/binaries/main/installer/Mnema-Setup-$env:VERSION.exe"
+          $installer = "client/app/desktop/build/compose/binaries/main/installer/Mnema-windows-$env:VERSION.exe"
           if (-not (Test-Path $installer)) { throw "No installer at $installer." }
           Copy-Item $installer $output
           Copy-Item client/app/desktop/build/compose/jars/*.jar $output

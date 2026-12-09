@@ -151,7 +151,7 @@ val innoSetupCompilerCandidates = listOfNotNull(
 
 tasks.register<Exec>("packageWindowsInstaller") {
     group = "distribution"
-    description = "Builds the per-user Windows installer Mnema-Setup-<version>.exe with Inno Setup."
+    description = "Builds the per-user Windows installer Mnema-windows-<version>.exe with Inno Setup."
     dependsOn("createDistributable")
     val image = layout.buildDirectory.dir("compose/binaries/main/app/Mnema")
     val output = layout.buildDirectory.dir("compose/binaries/main/installer")

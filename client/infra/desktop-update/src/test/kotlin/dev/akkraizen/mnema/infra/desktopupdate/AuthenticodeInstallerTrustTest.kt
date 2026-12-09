@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 class AuthenticodeInstallerTrustTest {
     private val directory = createTempDirectory("mnema-trust")
     private val running = directory.resolve("Mnema.exe")
-    private val installer = FileUpdateStaging(directory.resolve("updates")).create("Mnema-Setup-0.2.0.exe") as LocalUpdateFile
+    private val installer = FileUpdateStaging(directory.resolve("updates")).create("Mnema-windows-0.2.0.exe") as LocalUpdateFile
 
     private fun trust(vararg thumbprints: Pair<Path, String>) = AuthenticodeInstallerTrust(running) { thumbprints.toMap()[it] }
 

@@ -196,7 +196,7 @@ Milestones are done in order. Each one ends with green `./gradlew checkArchitect
 - [x] Desktop updates from GitHub Releases: signed `SHA256SUMS` checked with the release key, background download, «Перезапустить и обновить» or silent install on exit
 - [x] Desktop updates refuse an installer whose Authenticode certificate differs from that of a signed running app
 - [ ] Owner: put the release signing public key in `release/allowed_signers` (Ed25519, the app verifies updates with it)
-- [ ] Owner: set `mnema.updateRepository` to the public repository and publish the first release with `Mnema-Setup-<version>.exe`, `SHA256SUMS` and `SHA256SUMS.sig`
+- [ ] Owner: set `mnema.updateRepository` to the public repository and publish the first release with `Mnema-windows-<version>.exe`, `SHA256SUMS` and `SHA256SUMS.sig`
 - [ ] Check a real update end to end from GitHub once two signed releases exist
 - [x] Fuzz tests for the vault format parser and the importers
 

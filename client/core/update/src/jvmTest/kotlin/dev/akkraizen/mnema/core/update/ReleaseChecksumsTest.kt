@@ -12,18 +12,18 @@ class ReleaseChecksumsTest {
 
     @Test
     fun `text and binary sha256sum lines are read and junk is skipped`() {
-        val checksums = ReleaseChecksums.parse("$zero  Mnema-Setup-0.3.0.exe\r\n$one *mnema-sbom.json\nnot a line\n${"a".repeat(63)}  short.txt\n")
-        assertEquals(setOf("Mnema-Setup-0.3.0.exe", "mnema-sbom.json"), checksums.names)
+        val checksums = ReleaseChecksums.parse("$zero  Mnema-windows-0.3.0.exe\r\n$one *mnema-sbom.json\nnot a line\n${"a".repeat(63)}  short.txt\n")
+        assertEquals(setOf("Mnema-windows-0.3.0.exe", "mnema-sbom.json"), checksums.names)
         assertTrue(assertNotNull(checksums.sha256("mnema-sbom.json")).all { it == 0x11.toByte() })
         assertNull(checksums.sha256("short.txt"))
     }
 
     @Test
     fun `the newest Windows installer is chosen and other files are ignored`() {
-        val checksums = ReleaseChecksums.parse("$zero  Mnema-Setup-0.9.0.exe\n$one  Mnema-Setup-0.10.0.exe\n$zero  Mnema-Setup-1.0.exe.sig\n$zero  Mnema-Setup-latest.exe\n")
+        val checksums = ReleaseChecksums.parse("$zero  Mnema-windows-0.9.0.exe\n$one  Mnema-windows-0.10.0.exe\n$zero  Mnema-windows-1.0.exe.sig\n$zero  Mnema-windows-latest.exe\n")
         val release = assertNotNull(InstallerRelease.windows(checksums))
         assertEquals("0.10.0", release.version.toString())
-        assertEquals("Mnema-Setup-0.10.0.exe", release.fileName)
+        assertEquals("Mnema-windows-0.10.0.exe", release.fileName)
         assertNull(InstallerRelease.windows(ReleaseChecksums.parse("$zero  mnema-sbom.json\n")))
     }
 

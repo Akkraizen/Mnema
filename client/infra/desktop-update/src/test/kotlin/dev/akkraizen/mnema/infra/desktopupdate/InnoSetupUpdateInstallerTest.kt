@@ -10,7 +10,7 @@ class InnoSetupUpdateInstallerTest {
         val started = mutableListOf<List<String>>()
         var quits = 0
         val installer = InnoSetupUpdateInstaller(onQuit = { quits++ }, starter = { started += it })
-        val file = FileUpdateStaging(createTempDirectory("mnema-installer")).create("Mnema-Setup-0.2.0.exe") as LocalUpdateFile
+        val file = FileUpdateStaging(createTempDirectory("mnema-installer")).create("Mnema-windows-0.2.0.exe") as LocalUpdateFile
 
         installer.start(file, restartAfterwards = true)
         installer.start(file, restartAfterwards = false)

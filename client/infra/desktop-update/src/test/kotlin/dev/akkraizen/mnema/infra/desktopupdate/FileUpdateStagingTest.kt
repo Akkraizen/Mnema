@@ -17,7 +17,7 @@ class FileUpdateStagingTest {
 
     @Test
     fun `files are created empty, appended, read in chunks and cleared`() {
-        val file = staging.create("Mnema-Setup-0.2.0.exe")
+        val file = staging.create("Mnema-windows-0.2.0.exe")
         file.append(byteArrayOf(1, 2, 3, 4), 3)
         file.append(ByteArray(100_000) { 7 }, 100_000)
         val read = java.io.ByteArrayOutputStream()
