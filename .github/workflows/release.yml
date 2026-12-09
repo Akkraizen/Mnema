@@ -272,16 +272,28 @@ jobs:
             echo "::warning::The release-signing environment has no ANDROID_KEYSTORE: the release has only the unsigned APK."
             exit 0
           fi
+          ANDROID_KEY_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n')
+          ANDROID_KEYSTORE_PASSWORD=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')
+          ANDROID_KEY_PASSWORD=$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n')
           if [ -z "$ANDROID_KEY_PASSWORD" ]; then
             ANDROID_KEY_PASSWORD=$ANDROID_KEYSTORE_PASSWORD
-            export ANDROID_KEY_PASSWORD
           fi
+          export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD
           build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           umask 077
           keystore="$RUNNER_TEMP/android-release.keystore"
           aligned="$RUNNER_TEMP/android-release-aligned.apk"
           trap 'rm -f "$keystore" "$aligned"' EXIT
-          printf '%s' "$ANDROID_KEYSTORE" | base64 -d > "$keystore"
+          printf '%s' "$ANDROID_KEYSTORE" | tr -d '\r\n ' | base64 -d > "$keystore"
+          if ! entries=$(keytool -list -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD 2>&1); then
+            echo "::error::ANDROID_KEYSTORE could not be opened with ANDROID_KEYSTORE_PASSWORD: is it the Base64 of the keystore file, and is the password right?"
+            exit 1
+          fi
+          private_keys=$(printf '%s\n' "$entries" | grep -i 'PrivateKeyEntry' | cut -d, -f1)
+          if ! printf '%s\n' "$private_keys" | grep -qixF -- "$ANDROID_KEY_ALIAS"; then
+            echo "::error::The keystore has no private key under ANDROID_KEY_ALIAS. Private keys in it: $(printf '%s' "$private_keys" | tr '\n' ' ')"
+            exit 1
+          fi
           "$build_tools/zipalign" -f -p 4 release/android-release-unsigned.apk "$aligned"
           "$build_tools/apksigner" sign --ks "$keystore" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
             --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD \
