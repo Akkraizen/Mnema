@@ -1,6 +1,8 @@
 import { build } from "esbuild";
+import { SignJWT } from "jose";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -11,6 +13,8 @@ const ROOT_BUILD_SCRIPT = "../../build.gradle.kts";
 const REVIEWER_NOTES = "../../docs/EXTENSION-SOURCE.md";
 const SOURCE_ENTRIES = ["src", "test", "build.mjs", "bundle.mjs", "dev.mjs", "sign.mjs", "package.json", "package-lock.json", "tsconfig.json"];
 const REQUIRED_ENVIRONMENT = ["WEB_EXT_API_KEY", "WEB_EXT_API_SECRET"];
+const AMO_API = "https://addons.mozilla.org/api/v5/addons/addon";
+const AMO_TOKEN_LIFETIME = "60seconds";
 
 const { values: options } = parseArgs({
   options: {
@@ -51,6 +55,49 @@ function sourceArchive(workspace, version) {
   return join(workspace, archiveName);
 }
 
+function addonId() {
+  const manifest = JSON.parse(readFileSync("src/manifest.json", "utf8"));
+  const id = manifest.browser_specific_settings?.gecko?.id;
+  if (!id) fail("src/manifest.json has no browser_specific_settings.gecko.id");
+  return id;
+}
+
+async function amoToken() {
+  return new SignJWT({ iss: process.env.WEB_EXT_API_KEY })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(AMO_TOKEN_LIFETIME)
+    .sign(new TextEncoder().encode(process.env.WEB_EXT_API_SECRET));
+}
+
+async function amoFetch(url) {
+  return fetch(url, { headers: { Authorization: `JWT ${await amoToken()}` } });
+}
+
+function checkHash(bytes, expected, version) {
+  const [algorithm, digest] = (expected ?? "").split(":");
+  if (algorithm !== "sha256" || !digest) fail(`addons.mozilla.org gave no SHA-256 hash for version ${version}`);
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  if (actual !== digest) fail(`the package of version ${version} downloaded from addons.mozilla.org does not match its hash`);
+}
+
+async function downloadSignedVersion(version, target) {
+  const response = await amoFetch(`${AMO_API}/${encodeURIComponent(addonId())}/versions/${encodeURIComponent(version)}/`);
+  if (response.status === 404) return false;
+  if (!response.ok) fail(`addons.mozilla.org answered ${response.status} when asked for version ${version}`);
+  const { file } = await response.json();
+  if (file?.status !== "public" || !file.url) {
+    fail(`version ${version} is already on addons.mozilla.org but not signed yet (file status ${file?.status ?? "unknown"}); run again once Mozilla approves it`);
+  }
+  const download = await amoFetch(file.url);
+  if (!download.ok) fail(`downloading the signed package of version ${version} failed with ${download.status}`);
+  const bytes = Buffer.from(await download.arrayBuffer());
+  checkHash(bytes, file.hash, version);
+  mkdirSync(SIGNED_DIRECTORY, { recursive: true });
+  writeFileSync(target, bytes);
+  return true;
+}
+
 function newestPackage(directory) {
   const packages = readdirSync(directory)
     .filter((name) => name.endsWith(".xpi"))
@@ -65,6 +112,10 @@ if (missing.length > 0) fail(`set ${missing.join(" and ")} to the JWT issuer and
 const version = appVersion();
 const target = resolve(SIGNED_DIRECTORY, `mnema-${version}.xpi`);
 if (existsSync(target)) fail(`${target} already exists; AMO signs every version once, so raise the app version first`);
+if (await downloadSignedVersion(version, target)) {
+  log(`version ${version} was already signed on addons.mozilla.org; downloaded it to ${target}`);
+  process.exit(0);
+}
 
 process.env.MNEMA_EXTENSION_VERSION = version;
 const firefox = TARGETS.firefox;

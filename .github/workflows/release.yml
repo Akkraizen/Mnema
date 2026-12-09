@@ -102,6 +102,45 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  commit-extension:
+    needs: [version, extension]
+    if: needs.extension.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      BRANCH: ${{ github.event.repository.default_branch }}
+      PACKAGE: client/browser-extension/signed/mnema-${{ needs.version.outputs.value }}.xpi
+      VERSION: ${{ needs.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/download-artifact@v5
+        with:
+          name: signed-extension
+          path: client/browser-extension/signed
+      - name: Commit the signed package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PACKAGE"
+          if git diff --cached --quiet; then
+            echo "$PACKAGE is already on $BRANCH."
+            exit 0
+          fi
+          git commit -m "Add the signed browser extension $VERSION"
+          for _ in 1 2 3; do
+            if git push origin "HEAD:$BRANCH"; then
+              echo "Committed $PACKAGE to $BRANCH." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            git pull --rebase origin "$BRANCH"
+          done
+          echo "::error::Could not push $PACKAGE to $BRANCH. Download the signed-extension artifact and commit it by hand."
+          exit 1
+
   release-linux:
     needs: [version, check, extension]
     if: ${{ !cancelled() && !failure() }}

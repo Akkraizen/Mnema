@@ -59,12 +59,15 @@ class FirefoxLocator(
 
         fun knownLocations(programDirectories: List<Path>): List<FirefoxInstallation> = programDirectories.flatMap { root ->
             listOf(
-                FirefoxInstallation(FirefoxEdition.DEVELOPER, root.resolve("Firefox Developer Edition").resolve("firefox.exe").toString()),
-                FirefoxInstallation(FirefoxEdition.NIGHTLY, root.resolve("Firefox Nightly").resolve("firefox.exe").toString()),
-                FirefoxInstallation(FirefoxEdition.ZEN, root.resolve("Zen Browser").resolve("zen.exe").toString()),
-                FirefoxInstallation(FirefoxEdition.ZEN, root.resolve("Zen Twilight").resolve("zen.exe").toString()),
-                FirefoxInstallation(FirefoxEdition.RELEASE, root.resolve("Mozilla Firefox").resolve("firefox.exe").toString()),
+                FirefoxInstallation(FirefoxEdition.DEVELOPER, windowsPath(root, "Firefox Developer Edition", "firefox.exe")),
+                FirefoxInstallation(FirefoxEdition.NIGHTLY, windowsPath(root, "Firefox Nightly", "firefox.exe")),
+                FirefoxInstallation(FirefoxEdition.ZEN, windowsPath(root, "Zen Browser", "zen.exe")),
+                FirefoxInstallation(FirefoxEdition.ZEN, windowsPath(root, "Zen Twilight", "zen.exe")),
+                FirefoxInstallation(FirefoxEdition.RELEASE, windowsPath(root, "Mozilla Firefox", "firefox.exe")),
             )
         }
+
+        private fun windowsPath(root: Path, vararg names: String): String =
+            (listOf(root.toString().trimEnd('\\', '/')) + names).joinToString("\\")
     }
 }
