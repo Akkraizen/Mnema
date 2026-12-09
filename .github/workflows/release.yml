@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Read the app version
         id: version
         run: |
@@ -35,6 +36,15 @@ jobs:
           fi
           if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::The tag $GITHUB_REF_NAME does not match the app version $version."
+            exit 1
+          fi
+          tagged=$(git rev-parse -q --verify "refs/tags/v$version^{commit}" || true)
+          if [ -z "$tagged" ]; then
+            echo "::error::The tag v$version does not exist. The workflow token may not create it, so push it first: git tag v$version $GITHUB_SHA, then git push origin v$version. The push starts this workflow."
+            exit 1
+          fi
+          if [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::The tag v$version points to $tagged, not to $GITHUB_SHA, which this run builds. Run the workflow on the tag v$version."
             exit 1
           fi
           echo "value=$version" >> "$GITHUB_OUTPUT"
