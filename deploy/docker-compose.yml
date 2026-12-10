@@ -33,9 +33,14 @@ services:
       MNEMA_BEHIND_PROXY: "true"
       MNEMA_NTFY_URL: ${MNEMA_NTFY_URL:-}
       MNEMA_NTFY_TOKEN: ${MNEMA_NTFY_TOKEN:-}
+    # Only for a reverse proxy already running on the host, see docs/DEPLOY.md.
+    ports:
+      - "${MNEMA_VAULT_PUBLISH:-127.0.0.1:8090}:8080"
 
   proxy:
     image: caddy:2-alpine
+    # Started only with COMPOSE_PROFILES=proxy in .env.
+    profiles: ["proxy"]
     restart: unless-stopped
     depends_on:
       - vault

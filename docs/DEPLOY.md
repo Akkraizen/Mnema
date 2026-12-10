@@ -89,4 +89,17 @@ The image is built for `linux/amd64` only. On an ARM host keep updating by hand 
 
 ## Running next to other services
 
-If the host already runs a reverse proxy, drop the `proxy` service from `docker-compose.yml`, publish the `vault` service on a local port (for example `127.0.0.1:8080:8080`) and point the existing proxy at it over TLS. Keep `MNEMA_BEHIND_PROXY=true` only when the proxy sets `X-Forwarded-For`.
+The bundled Caddy starts only while `.env` holds `COMPOSE_PROFILES=proxy`, as in `.env.example`. If the host already runs a reverse proxy on ports 80 and 443, remove that line: the stack then starts without Caddy, and the server is reachable from the host only, at `127.0.0.1:8090` (change it with `MNEMA_VAULT_PUBLISH`, for example `127.0.0.1:8095`). Point the existing proxy at that address and let it terminate TLS. For a Caddy installed on the host, add to its Caddyfile:
+
+```
+vault.example.org {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8090
+}
+```
+
+Keep `MNEMA_BEHIND_PROXY=true` only when the proxy sets `X-Forwarded-For`; Caddy does.
