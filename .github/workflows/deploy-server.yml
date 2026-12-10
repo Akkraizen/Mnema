@@ -138,7 +138,24 @@ jobs:
             IdentitiesOnly yes
             StrictHostKeyChecking yes
             BatchMode yes
+            ConnectTimeout 20
+            ConnectionAttempts 3
+            ServerAliveInterval 30
           EOF
+      - name: Check the SSH connection
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          echo "Runner address: $(curl -fsS --max-time 10 https://api.ipify.org || echo unknown)"
+          for attempt in 1 2 3 4; do
+            if ssh -vvv vault-server true; then
+              echo "Connected on attempt $attempt."
+              exit 0
+            fi
+            echo "::warning::SSH attempt $attempt failed, retrying in 30 seconds."
+            sleep 30
+          done
+          echo "::error::Could not connect over SSH after 4 attempts."
+          exit 1
       - name: Copy the deployment files
         if: steps.settings.outputs.ready == 'true'
         run: |
