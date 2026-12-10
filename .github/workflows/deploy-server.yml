@@ -150,11 +150,10 @@ jobs:
         run: |
           echo "Runner address: $(curl -fsS --max-time 10 https://api.ipify.org || echo unknown)"
           for attempt in 1 2 3 4; do
-            if ssh -vvv -E ~/.ssh/debug.log vault-server true; then
+            if ssh vault-server true; then
               echo "Connected on attempt $attempt."
               exit 0
             fi
-            tail -n 40 ~/.ssh/debug.log || true
             echo "::warning::SSH attempt $attempt failed, retrying in 30 seconds."
             sleep 30
           done
@@ -189,4 +188,4 @@ jobs:
         if: always()
         run: |
           ssh -O exit vault-server 2>/dev/null || true
-          rm -f ~/.ssh/deploy_key ~/.ssh/debug.log
+          rm -f ~/.ssh/deploy_key
